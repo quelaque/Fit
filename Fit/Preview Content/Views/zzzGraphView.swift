@@ -22,10 +22,16 @@ struct ChartView: View {
     private let minimumChartPointWidth: CGFloat = 35
     private let fixedYAxisWidth: CGFloat = 60
     
-    // Sabit noktalar için veri seti (10 adet nokta)
-    private var secondPointSet: [(date: Date, value: Double)] {
-        // Mevcut verilerin tarihlerini kullanarak 10 adet nokta oluşturur
-        Array(filteredData.prefix(20).map { ($0.date, 10.0) })
+    // --- GÜNCELLENDİ: 1, 2, 3... şeklinde artan nokta seti ---
+    private var increasingPointSet: [(date: Date, value: Double)] {
+        let dates = filteredData.map { $0.date }
+        var points: [(date: Date, value: Double)] = []
+        
+        // İlk 10 veri noktası için 1'den 10'a kadar değerler ata
+        for i in 0..<min(180, dates.count) {
+            points.append((dates[i], calculateExpression(a: Double(i + 1))))
+        }
+        return points
     }
 
     private var dynamicChartWidth: CGFloat {
@@ -36,8 +42,8 @@ struct ChartView: View {
     }
 
     private var yAxisMin: Double {
-        let minWeight = filteredData.map({ $0.weight }).min() ?? 0
-        return (min(minWeight, 10) - 5).rounded(.down)
+        // Noktalar 1'den başladığı için min değeri buna göre ayarlıyoruz
+        return 0
     }
     
     private var yAxisMax: Double {
@@ -49,7 +55,7 @@ struct ChartView: View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 Chart {
-                    // 1. SET: Kilo Geçmişi (Mavi)
+                    // 1. SET: Ana Kilo Verileri (Mavi)
                     ForEach(filteredData) { sample in
                         LineMark(
                             x: .value("Tarih", sample.date),
@@ -57,6 +63,7 @@ struct ChartView: View {
                         )
                         .foregroundStyle(by: .value("Seri", "Kilo"))
                         .interpolationMethod(.monotone)
+                        .lineStyle(StrokeStyle(lineWidth: 3))
                         
                         PointMark(
                             x: .value("Tarih", sample.date),
@@ -66,15 +73,15 @@ struct ChartView: View {
                         .symbolSize(60)
                     }
                     
-                    // 2. SET: Sabit 10'lu Noktalar (Ayrı Seri)
-                    ForEach(0..<secondPointSet.count, id: \.self) { index in
-                        let point = secondPointSet[index]
+                    // 2. SET: 1,2,3... Artan Noktalar (Turuncu)
+                    ForEach(0..<increasingPointSet.count, id: \.self) { index in
+                        let point = increasingPointSet[index]
                         PointMark(
                             x: .value("Tarih", point.date),
                             y: .value("Kilo", point.value)
                         )
-                        .foregroundStyle(by: .value("Seri", "Referans"))
-                        .symbolSize(60)
+                        .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
+                        .symbolSize(50)
                     }
                     
                     // Hedef Kilo Çizgisi
@@ -82,10 +89,9 @@ struct ChartView: View {
                         .foregroundStyle(Color.red.opacity(0.5))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
                 }
-                // Serileri renklere eşleştir
                 .chartForegroundStyleScale([
                     "Kilo": .blue,
-                    "Referans": .orange
+                    "Artan Noktalar": .orange
                 ])
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .month, count: 1)) { value in
@@ -110,7 +116,7 @@ struct ChartView: View {
             }
             .frame(height: 420)
             
-            // Sabit Y Ekseni
+            // Sabit Y Ekseni (Kaydırılamayan alan)
             Chart {
                 ForEach(filteredData) { sample in
                     LineMark(x: .value("T", sample.date), y: .value("K", sample.weight))
