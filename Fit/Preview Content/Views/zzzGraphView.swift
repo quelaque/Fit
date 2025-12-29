@@ -21,27 +21,37 @@ struct ChartView: View {
     
     private let minimumChartPointWidth: CGFloat = 45
     private let fixedYAxisWidth: CGFloat = 60
-
-    // --- DÜZELTİLDİ: Tarihleri X eksenine yayan nokta seti ---
-    private var increasingPointSet: [(date: Date, value: Double)] {
-        guard let firstDate = filteredData.first?.date else { return [] }
-        var points: [(date: Date, value: Double)] = []
-        
-        // Verileri tarihe göre dağıtmak için başlangıç tarihine gün ekliyoruz
-        for i in 0..<min(180, filteredData.count) {
-            if let targetDate = Calendar.current.date(byAdding: .day, value: i, to: firstDate) {
-                points.append((targetDate, calculateExpression(a: Double(i + 1))))
+    
+    // MARK: - DÜZELTİLMİŞ KISIM
+        private var increasingPointSet: [(date: Date, value: Double)] {
+            guard let firstDate = filteredData.first?.date,
+                  let lastDate = filteredData.last?.date else { return [] }
+            
+            var points: [(date: Date, value: Double)] = []
+            
+            // İlk gün ile son gün arasındaki farkı hesaplıyoruz
+            let calendar = Calendar.current
+            let components = calendar.dateComponents([.day], from: firstDate, to: lastDate)
+            let totalDays = (components.day ?? 0)
+            
+            // 0. günden toplam gün sayısına kadar her gün için bir nokta hesaplıyoruz
+            for i in 0...totalDays {
+                if let targetDate = calendar.date(byAdding: .day, value: i, to: firstDate) {
+                    // calculateExpression fonksiyonuna gün indeksini (i+1 veya i) gönderiyoruz
+                    points.append((targetDate, calculateExpression(a: Double(i + 1))))
+                }
             }
+            return points
         }
-        return points
-    }
 
-    private var dynamicChartWidth: CGFloat {
-        let pointCount = CGFloat(max(filteredData.count, increasingPointSet.count))
-        let screenWidth = UIScreen.main.bounds.width
-        let availableWidth = screenWidth - 32 // Paddingler çıktıktan sonra
-        return max(availableWidth, pointCount * minimumChartPointWidth)
-    }
+        private var dynamicChartWidth: CGFloat {
+            // Genişlik hesabında artık sadece veri sayısı değil,
+            // iki tarih arasındaki toplam gün sayısını baz almalıyız
+            let dayCount = CGFloat(increasingPointSet.count)
+            let screenWidth = UIScreen.main.bounds.width
+            let availableWidth = screenWidth - 32
+            return max(availableWidth, dayCount * minimumChartPointWidth)
+        }
 
     private var yAxisMin: Double {
         let weightMin = filteredData.map({ $0.weight }).min() ?? 0
@@ -77,15 +87,26 @@ struct ChartView: View {
                         .symbolSize(60)
                     }
                     
-                    // 2. SET: Dağıtılmış Artan Noktalar (Turuncu)
+                    // 2. SET: 1,2,3... Artan Noktalar (Turuncu Eğri)
                     ForEach(0..<increasingPointSet.count, id: \.self) { index in
                         let point = increasingPointSet[index]
+                        
+                        // Çizgi/Eğri yapısı
+                        LineMark(
+                            x: .value("Tarih", point.date),
+                            y: .value("Kilo", point.value)
+                        )
+                        .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
+                        .interpolationMethod(.monotone) // Yumuşak eğri sağlar
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5])) // Kesikli çizgi (isteğe bağlı)
+                        
+                        // Noktaları da görmek istersen PointMark kalabilir
                         PointMark(
                             x: .value("Tarih", point.date),
                             y: .value("Kilo", point.value)
                         )
                         .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
-                        .symbolSize(50)
+                        .symbolSize(30)
                     }
                     
                     // Hedef Kilo Çizgisi
