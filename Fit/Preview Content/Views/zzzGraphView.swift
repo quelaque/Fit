@@ -2,12 +2,8 @@ import SwiftUI
 import HealthKit
 import Charts
 
-
-
-// MARK: - Yardımcı Date Uzantısı (Health App'teki kısa etiketler için)
-
+// MARK: - Yardımcı Date Uzantısı
 extension Date {
-    // Ayın ilk harfini döndürür (Örn: "J", "F", "M")
     func monthInitial() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM"
@@ -16,70 +12,69 @@ extension Date {
     }
 }
 
-
 // MARK: - iOS 16+ Dinamik Health App Tarzı Kaydırılabilir Grafik Görünümü
-
 @available(iOS 16.0, *)
 struct ChartView: View {
     let filteredData: [WeightSample]
     let startWeight: Double
     let endWeight: Double
     
-    // Her bir veri noktası için tahmini minimum genişlik
     private let minimumChartPointWidth: CGFloat = 35
-    
-    // Y ekseni etiketleri için ayrılan sabit genişlik
     private let fixedYAxisWidth: CGFloat = 60
     
-    // Dinamik Grafik Genişliği Hesaplaması
+    // Sabit noktalar için veri seti (10 adet nokta)
+    private var secondPointSet: [(date: Date, value: Double)] {
+        // Mevcut verilerin tarihlerini kullanarak 10 adet nokta oluşturur
+        Array(filteredData.prefix(20).map { ($0.date, 10.0) })
+    }
+
     private var dynamicChartWidth: CGFloat {
         let pointCount = CGFloat(filteredData.count)
         let screenWidth = UIScreen.main.bounds.width
-        
-        // Ekran genişliğinden, kenar boşlukları (2x16) ve sabit Y ekseni genişliğini çıkar.
         let availableWidth = screenWidth - (2 * 16) - fixedYAxisWidth
-        
-        // Grafiğin kaydırmayı tetiklemesi için gereken minimum genişlik.
         return max(availableWidth, pointCount * minimumChartPointWidth)
     }
 
-    // Y ekseni aralığını dinamik olarak belirlemek için
     private var yAxisMin: Double {
-        guard let minWeight = filteredData.map({ $0.weight }).min() else { return 0 }
-        // En düşük kilodan biraz daha azını başlangıç noktası yap
-        return (minWeight - 5).rounded(.down)
+        let minWeight = filteredData.map({ $0.weight }).min() ?? 0
+        return (min(minWeight, 10) - 5).rounded(.down)
     }
     
     private var yAxisMax: Double {
-        guard let maxWeight = filteredData.map({ $0.weight }).max() else { return 100 }
-        // En yüksek kilodan biraz daha fazlasını bitiş noktası yap
+        let maxWeight = filteredData.map({ $0.weight }).max() ?? 100
         return (maxWeight + 5).rounded(.up)
     }
 
     var body: some View {
-        // Sabit Y Ekseni için Grafiği ve Etiketleri ayıran ana HStack
         HStack(spacing: 0) {
-            
-            // 1. Kaydırılabilir Grafik Alanı (Grid Çizgileri ve X Ekseni Etiketleri)
             ScrollView(.horizontal, showsIndicators: false) {
                 Chart {
+                    // 1. SET: Kilo Geçmişi (Mavi)
                     ForEach(filteredData) { sample in
-                        // Kilo Çizgisi
                         LineMark(
                             x: .value("Tarih", sample.date),
                             y: .value("Kilo", sample.weight)
                         )
-                        .foregroundStyle(.blue)
-                        .interpolationMethod(.monotone) // Yumuşak eğri için
-                        .lineStyle(StrokeStyle(lineWidth: 3))
+                        .foregroundStyle(by: .value("Seri", "Kilo"))
+                        .interpolationMethod(.monotone)
                         
-                        // Veri Noktaları
                         PointMark(
                             x: .value("Tarih", sample.date),
                             y: .value("Kilo", sample.weight)
                         )
-                        .foregroundStyle(.blue)
-                        .symbolSize(80)
+                        .foregroundStyle(by: .value("Seri", "Kilo"))
+                        .symbolSize(60)
+                    }
+                    
+                    // 2. SET: Sabit 10'lu Noktalar (Ayrı Seri)
+                    ForEach(0..<secondPointSet.count, id: \.self) { index in
+                        let point = secondPointSet[index]
+                        PointMark(
+                            x: .value("Tarih", point.date),
+                            y: .value("Kilo", point.value)
+                        )
+                        .foregroundStyle(by: .value("Seri", "Referans"))
+                        .symbolSize(60)
                     }
                     
                     // Hedef Kilo Çizgisi
@@ -87,7 +82,11 @@ struct ChartView: View {
                         .foregroundStyle(Color.red.opacity(0.5))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
                 }
-                // X Ekseni Etiketleri: Sadece ayların baş harflerini göster
+                // Serileri renklere eşleştir
+                .chartForegroundStyleScale([
+                    "Kilo": .blue,
+                    "Referans": .orange
+                ])
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .month, count: 1)) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2]))
@@ -100,57 +99,43 @@ struct ChartView: View {
                         }
                     }
                 }
-                // Y Ekseni Çizgileri: Sadece grid çizgilerini göster, Etiketler kaldırıldı
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 5)) {
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2]))
-                        // AxisValueLabel() kaldırıldı, sağdaki sabit Chart'a taşındı
                     }
                 }
                 .chartYScale(domain: yAxisMin...yAxisMax)
+                .frame(width: dynamicChartWidth, height: 400)
                 
-                // Dinamik genişliği uygulayın
-                .frame(width: dynamicChartWidth, height: 400) // Yükseklik 400 yapıldı
-                
-            } // ScrollView sonu
-            .frame(height: 420) // Yükseklik 420 yapıldı
+            }
+            .frame(height: 420)
             
-            // 2. Sabit Y Ekseni Etiketleri Alanı (Kaydırılmaz)
-            // Sadece Y ekseni etiketlerini (değer etiketlerini) gösteren ikinci bir Chart
+            // Sabit Y Ekseni
             Chart {
-                // Etiketleri doğru konumlandırmak için hayali LineMark (grafikle aynı veriyi kullanır)
                 ForEach(filteredData) { sample in
-                    LineMark(
-                        x: .value("Tarih", sample.date),
-                        y: .value("Kilo", sample.weight)
-                    )
-                    .opacity(0) // Çizgiyi gizle
+                    LineMark(x: .value("T", sample.date), y: .value("K", sample.weight))
                 }
             }
-            .chartXAxis(.hidden) // X eksenini tamamen gizle
-            // Y ekseni: Etiketleri sağ tarafta ve konumları Chart'takiyle aynı olacak şekilde göster.
+            .opacity(0)
+            .chartXAxis(.hidden)
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 5)) { value in
                     AxisValueLabel()
-                    // Grid çizgileri kaldırıldı
                 }
             }
             .chartYScale(domain: yAxisMin...yAxisMax)
-            .frame(width: fixedYAxisWidth, height: 400) // Yükseklik 400 yapıldı
+            .frame(width: fixedYAxisWidth, height: 400)
             
-        } // HStack sonu
-        .frame(height: 420) // Genel kapsayıcı yükseklik 420 yapıldı
-        .padding(.horizontal, 16) // Ekran kenar boşlukları (Grafik ve Sabit Y ekseni dahil)
+        }
+        .frame(height: 420)
+        .padding(.horizontal, 16)
     }
 }
 
 // MARK: - Ana Görünüm: GraphView
-
 struct GraphView: View {
     @StateObject private var manager = HealthKitManager()
     
-    // Varsayılan AppStorage değerleri HealthKitManager tarafından kullanılacaktır.
-    // (Gerçek bir uygulamada bu değerler ayarlardan gelmelidir)
     @AppStorage("startDateString") var storedStartDateString: String = ISO8601DateFormatter().string(from: Calendar.current.date(byAdding: .month, value: -6, to: Date())!)
     @AppStorage("endDateString") var storedEndDateString: String = ISO8601DateFormatter().string(from: Date())
     @AppStorage("startWeight") var storedStartWeight: Double = 100.0
@@ -195,7 +180,6 @@ struct GraphView: View {
                                   endWeight: storedEndWeight)
                         .padding(.vertical)
                     } else {
-                        // iOS 16 Altı için yedek görünüm
                         VStack(spacing: 12) {
                             Text("Grafik yalnızca iOS 16 veya üzeri sürümlerde destekleniyor.")
                                 .multilineTextAlignment(.center)
@@ -227,7 +211,6 @@ struct GraphView: View {
             .onAppear { onViewAppear() }
             .alert("HealthKit İzni Gerekli", isPresented: $showingSettingsAlert) {
                 Button("Ayarları Aç") {
-                    // Simülasyon olduğu için bu kod iOS ortamında çalışacaktır.
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -241,7 +224,6 @@ struct GraphView: View {
     
     private func onViewAppear() {
         isLoading = true
-        // Authorization ve veri yükleme için gecikme eklendi (kullanıcı deneyimi simülasyonu)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             manager.requestAuthorization { success in
                 if success {
@@ -256,12 +238,10 @@ struct GraphView: View {
     
     private func loadWeightData() {
         guard let dates = dateRange else {
-            print("Geçersiz tarih aralığı.")
             isLoading = false
             return
         }
         manager.fetchWeightData(startDate: dates.start, endDate: dates.end)
-        // Veri yüklendikten sonra yükleniyor durumunu kapat
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             isLoading = false
         }
