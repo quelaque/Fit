@@ -12,46 +12,49 @@ extension Date {
     }
 }
 
-// MARK: - iOS 16+ Dinamik Health App Tarzı Kaydırılabilir Grafik Görünümü
+// MARK: - iOS 16+ Dinamik & Zoomlanabilir Grafik Görünümü
 @available(iOS 16.0, *)
 struct ChartView: View {
     let filteredData: [WeightSample]
     let startWeight: Double
     let endWeight: Double
     
+    // Zoom için state değişkenleri
+    @State private var zoomScale: CGFloat = 1.0
+    @State private var lastZoomScale: CGFloat = 1.0
+    
     private let minimumChartPointWidth: CGFloat = 45
     private let fixedYAxisWidth: CGFloat = 60
-    
-    // MARK: - DÜZELTİLMİŞ KISIM
-        private var increasingPointSet: [(date: Date, value: Double)] {
-            guard let firstDate = filteredData.first?.date,
-                  let lastDate = filteredData.last?.date else { return [] }
-            
-            var points: [(date: Date, value: Double)] = []
-            
-            // İlk gün ile son gün arasındaki farkı hesaplıyoruz
-            let calendar = Calendar.current
-            let components = calendar.dateComponents([.day], from: firstDate, to: lastDate)
-            let totalDays = (components.day ?? 0)
-            
-            // 0. günden toplam gün sayısına kadar her gün için bir nokta hesaplıyoruz
-            for i in 0...totalDays {
-                if let targetDate = calendar.date(byAdding: .day, value: i, to: firstDate) {
-                    // calculateExpression fonksiyonuna gün indeksini (i+1 veya i) gönderiyoruz
-                    points.append((targetDate, calculateExpression(a: Double(i + 1))))
-                }
-            }
-            return points
-        }
 
-        private var dynamicChartWidth: CGFloat {
-            // Genişlik hesabında artık sadece veri sayısı değil,
-            // iki tarih arasındaki toplam gün sayısını baz almalıyız
-            let dayCount = CGFloat(increasingPointSet.count)
-            let screenWidth = UIScreen.main.bounds.width
-            let availableWidth = screenWidth - 32
-            return max(availableWidth, dayCount * minimumChartPointWidth)
+    // 1. Turuncu noktaları gün bazlı sonuna kadar hesaplar
+    private var increasingPointSet: [(date: Date, value: Double)] {
+        guard let firstDate = filteredData.first?.date,
+              let lastDate = filteredData.last?.date else { return [] }
+        
+        var points: [(date: Date, value: Double)] = []
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.day], from: firstDate, to: lastDate)
+        let totalDays = components.day ?? 0
+        
+        for i in 0...totalDays {
+            if let targetDate = calendar.date(byAdding: .day, value: i, to: firstDate) {
+                points.append((targetDate, calculateExpression(a: Double(i + 1))))
+            }
         }
+        return points
+    }
+
+    // 2. Genişliği zoomScale ile çarparak dinamik hale getirir
+    private var dynamicChartWidth: CGFloat {
+        guard let firstDate = filteredData.first?.date,
+              let lastDate = filteredData.last?.date else { return UIScreen.main.bounds.width }
+        
+        let components = Calendar.current.dateComponents([.day], from: firstDate, to: lastDate)
+        let dayCount = CGFloat((components.day ?? 0) + 1)
+        
+        let baseWidth = max(UIScreen.main.bounds.width - 32, dayCount * minimumChartPointWidth)
+        return baseWidth * zoomScale
+    }
 
     private var yAxisMin: Double {
         let weightMin = filteredData.map({ $0.weight }).min() ?? 0
@@ -66,70 +69,80 @@ struct ChartView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                Chart {
-                    // 1. SET: Ana Kilo Verileri (Mavi)
-                    ForEach(filteredData) { sample in
-                        LineMark(
-                            x: .value("Tarih", sample.date),
-                            y: .value("Kilo", sample.weight)
-                        )
-                        .foregroundStyle(by: .value("Seri", "Kilo"))
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 3))
+        VStack(alignment: .leading) {
+            Text("Yakınlaştırmak için iki parmağınızı kullanın")
+                .font(.caption)
+                .foregroundColor(.gray)
+                .padding(.leading)
+
+            HStack(spacing: 0) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Chart {
+                        // 1. SET: Mavi Çizgi
+                        ForEach(filteredData) { sample in
+                            LineMark(
+                                x: .value("Tarih", sample.date),
+                                y: .value("Kilo", sample.weight)
+                            )
+                            .foregroundStyle(by: .value("Seri", "Kilo"))
+                            .interpolationMethod(.monotone)
+                            .lineStyle(StrokeStyle(lineWidth: 3))
+                            
+                            PointMark(
+                                x: .value("Tarih", sample.date),
+                                y: .value("Kilo", sample.weight)
+                            )
+                            .foregroundStyle(by: .value("Seri", "Kilo"))
+                            .symbolSize(60 / zoomScale) // Zoom artınca noktaları küçültür
+                        }
                         
-                        PointMark(
-                            x: .value("Tarih", sample.date),
-                            y: .value("Kilo", sample.weight)
-                        )
-                        .foregroundStyle(by: .value("Seri", "Kilo"))
-                        .symbolSize(60)
-                    }
-                    
-                    // 2. SET: 1,2,3... Artan Noktalar (Turuncu Eğri)
-                    ForEach(0..<increasingPointSet.count, id: \.self) { index in
-                        let point = increasingPointSet[index]
+                        // 2. SET: Turuncu Çizgi (Artık sonuna kadar gidiyor)
+                        ForEach(0..<increasingPointSet.count, id: \.self) { index in
+                            let point = increasingPointSet[index]
+                            LineMark(
+                                x: .value("Tarih", point.date),
+                                y: .value("Kilo", point.value)
+                            )
+                            .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
+                            .interpolationMethod(.monotone)
+                            .lineStyle(StrokeStyle(lineWidth: 2, dash: [5]))
+                        }
                         
-                        // Çizgi/Eğri yapısı
-                        LineMark(
-                            x: .value("Tarih", point.date),
-                            y: .value("Kilo", point.value)
-                        )
-                        .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
-                        .interpolationMethod(.monotone) // Yumuşak eğri sağlar
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5])) // Kesikli çizgi (isteğe bağlı)
-                        
-                        // Noktaları da görmek istersen PointMark kalabilir
-                        PointMark(
-                            x: .value("Tarih", point.date),
-                            y: .value("Kilo", point.value)
-                        )
-                        .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
-                        .symbolSize(30)
+                        RuleMark(y: .value("Hedef", endWeight))
+                            .foregroundStyle(Color.red.opacity(0.5))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
                     }
-                    
-                    // Hedef Kilo Çizgisi
-                    RuleMark(y: .value("Hedef", endWeight))
-                        .foregroundStyle(Color.red.opacity(0.5))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
-                }
-                .chartForegroundStyleScale([
-                    "Kilo": Color.blue,
-                    "Artan Noktalar": Color.orange
-                ])
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .day, count: 7)) { value in
-                        AxisGridLine()
-                        AxisValueLabel(format: .dateTime.day().month())
+                    .chartForegroundStyleScale([
+                        "Kilo": Color.blue,
+                        "Artan Noktalar": Color.orange
+                    ])
+                    .chartXAxis {
+                        AxisMarks(values: .stride(by: .day, count: zoomScale > 2 ? 1 : 7)) { value in
+                            AxisGridLine()
+                            AxisValueLabel(format: .dateTime.day().month())
+                        }
                     }
+                    .chartYAxis {
+                        AxisMarks(position: .leading, values: .automatic(desiredCount: 5))
+                    }
+                    .chartYScale(domain: yAxisMin...yAxisMax)
+                    .frame(width: dynamicChartWidth, height: 400)
+                    .padding(.trailing, fixedYAxisWidth)
                 }
-                .chartYAxis {
-                    AxisMarks(position: .leading, values: .automatic(desiredCount: 5))
-                }
-                .chartYScale(domain: yAxisMin...yAxisMax)
-                .frame(width: dynamicChartWidth, height: 400)
-                .padding(.trailing, fixedYAxisWidth) // Sağda boşluk bırak
+                // Zoom Jestini Tanımlıyoruz
+                .gesture(
+                    MagnificationGesture()
+                        .onChanged { value in
+                            let delta = value / lastZoomScale
+                            lastZoomScale = value
+                            let newScale = zoomScale * delta
+                            // Zoom sınırları (0.5x ile 5x arası)
+                            zoomScale = min(max(newScale, 0.5), 5.0)
+                        }
+                        .onEnded { _ in
+                            lastZoomScale = 1.0
+                        }
+                )
             }
         }
     }
@@ -144,7 +157,6 @@ struct GraphView: View {
     @AppStorage("startWeight") var storedStartWeight: Double = 100.0
     @AppStorage("endWeight") var storedEndWeight: Double = 75.0
     
-    @State private var showingSettingsAlert = false
     @State private var isLoading = true
     
     private var dateRange: (start: Date, end: Date)? {
