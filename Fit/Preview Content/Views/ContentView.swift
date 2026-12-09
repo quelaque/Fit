@@ -1,7 +1,7 @@
 import SwiftUI
 import Foundation
 
-// MARK: - SwiftUI Görünümü
+// MARK: - SwiftUI View
 
 struct ContentView: View {
 
@@ -45,11 +45,11 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Bugünkü hedef
+    // MARK: Today's target
 
     private var heroCard: some View {
         VStack(spacing: 6) {
-            Text("Gün \(plan.today) / \(plan.totalDays)")
+            Text("Day \(plan.today) / \(plan.totalDays)")
                 .font(.subheadline.weight(.medium))
                 .foregroundColor(.white.opacity(0.85))
 
@@ -61,7 +61,7 @@ struct ContentView: View {
             }
             .foregroundColor(.white)
 
-            Text("Bugünkü hedef")
+            Text("Today's target")
                 .font(.footnote)
                 .foregroundColor(.white.opacity(0.85))
 
@@ -79,13 +79,13 @@ struct ContentView: View {
         .shadow(color: .accentColor.opacity(0.3), radius: 12, y: 6)
     }
 
-    // MARK: Özet kutuları
+    // MARK: Summary cards
 
     private var statsRow: some View {
         HStack(spacing: 12) {
-            statCard(title: "Başlangıç", value: plan.startWeight, color: .gray)
-            statCard(title: "Kalan", value: remaining, color: .orange)
-            statCard(title: "Hedef", value: plan.endWeight, color: .green)
+            statCard(title: "Start", value: plan.startWeight, color: .gray)
+            statCard(title: "Left", value: remaining, color: .orange)
+            statCard(title: "Goal", value: plan.endWeight, color: .green)
         }
     }
 
@@ -105,7 +105,7 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    // MARK: Günlük liste
+    // MARK: Daily list
 
     private var planList: some View {
         LazyVStack(spacing: 0) {

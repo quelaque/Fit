@@ -2,7 +2,7 @@ import SwiftUI
 import HealthKit
 import Charts
 
-// MARK: - Yardımcı Date Uzantısı
+// MARK: - Date Helper Extension
 extension Date {
     func monthInitial() -> String {
         let formatter = DateFormatter()
@@ -12,27 +12,27 @@ extension Date {
     }
 }
 
-// MARK: - iOS 16+ Dinamik & Zoomlanabilir Grafik Görünümü
+// MARK: - iOS 16+ Dynamic & Zoomable Chart View
 @available(iOS 16.0, *)
 struct ChartView: View {
     let filteredData: [WeightSample]
     let startWeight: Double
     let endWeight: Double
     
-    // Zoom için state değişkenleri
+    // Zoom state
     @State private var zoomScale: CGFloat = 1.0
     @State private var lastZoomScale: CGFloat = 1.0
     
     private let minimumChartPointWidth: CGFloat = 14
     private let fixedYAxisWidth: CGFloat = 60
 
-    // 1. Hedef eğrisi: planın başından sonuna kadar her gün
+    // 1. Target curve: every day from the start to the end of the plan
     private var increasingPointSet: [(date: Date, value: Double)] {
         let plan = WeightPlan.current
         return (0...plan.totalDays).map { (plan.date(forDay: $0), plan.weight(atDay: Double($0))) }
     }
 
-    // 2. Genişliği zoomScale ile çarparak dinamik hale getirir
+    // 2. Scales the width by zoomScale
     private var dynamicChartWidth: CGFloat {
         let dayCount = CGFloat(WeightPlan.current.totalDays + 1)
         
@@ -62,7 +62,7 @@ struct ChartView: View {
             HStack(spacing: 0) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     Chart {
-                        // 1. SET: Mavi Çizgi
+                        // Series 1: blue line (actual weight)
                         ForEach(filteredData) { sample in
                             LineMark(
                                 x: .value("Date", sample.date),
@@ -77,10 +77,10 @@ struct ChartView: View {
                                 y: .value("Weight", sample.weight)
                             )
                             .foregroundStyle(by: .value("Series", "Actual"))
-                            .symbolSize(60 / zoomScale) // Zoom artınca noktaları küçültür
+                            .symbolSize(60 / zoomScale) // Shrinks points as zoom increases
                         }
                         
-                        // 2. SET: Turuncu Çizgi (Artık sonuna kadar gidiyor)
+                        // Series 2: orange dashed line (plan, runs to the end)
                         ForEach(0..<increasingPointSet.count, id: \.self) { index in
                             let point = increasingPointSet[index]
                             LineMark(
@@ -113,14 +113,14 @@ struct ChartView: View {
                     .frame(width: dynamicChartWidth, height: 400)
                     .padding(.trailing, fixedYAxisWidth)
                 }
-                // Zoom Jestini Tanımlıyoruz
+                // Zoom gesture
                 .gesture(
                     MagnificationGesture()
                         .onChanged { value in
                             let delta = value / lastZoomScale
                             lastZoomScale = value
                             let newScale = zoomScale * delta
-                            // Zoom sınırları (0.5x ile 5x arası)
+                            // Zoom limits (0.5x to 5x)
                             zoomScale = min(max(newScale, 0.5), 5.0)
                         }
                         .onEnded { _ in
@@ -132,7 +132,7 @@ struct ChartView: View {
     }
 }
 
-// MARK: - Ana Görünüm: GraphView
+// MARK: - Main View: GraphView
 struct GraphView: View {
     @StateObject private var manager = HealthKitManager()
     

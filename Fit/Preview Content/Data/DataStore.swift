@@ -1,7 +1,7 @@
 import SwiftUI
 import Foundation
 
-// MARK: - Veri Yöneticisi
+// MARK: - Data Store
 
 class DataStore: ObservableObject {
 
@@ -10,7 +10,7 @@ class DataStore: ObservableObject {
 
     init() { reload() }
 
-    /// Ayarlar değiştiğinde planı ve günlük listeyi yeniden hesaplar.
+    /// Recomputes the plan and daily list when settings change.
     func reload() {
         plan = WeightPlan.current
         let today = plan.today

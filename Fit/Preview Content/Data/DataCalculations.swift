@@ -1,20 +1,20 @@
 import Foundation
 import SwiftUI
 
-// MARK: - Hedef Eğrisi
+// MARK: - Target Curve
 //
-// Plan seçimine göre üç eğri şekli vardır. Hepsi başlangıç kilosundan (t = 0)
-// hedef kiloya (t = N) iner; fark, kilonun ne kadarının erken verildiğidir:
+// There are three curve shapes, chosen by the plan option. All go from the start
+// weight (t = 0) to the target weight (t = N); they differ in how much is lost early:
 //
-//   balanced → düz çizgi: her gün aynı düşüş.
-//   fast     → g(t) = L + A·e^(−K·t), K·N = 0.758: önce fazla, sonra biraz daha az
-//              (haftalık yaklaşık 1,3 kg → 0,7 kg).
-//   super    → aynı formül, K·N = 3: kilonun çoğu (≈%66'ü ilk üçte birde) ilk zamanlarda verilir.
+//   balanced → straight line: the same drop every day.
+//   fast     → g(t) = L + A·e^(−K·t), K·N = 0.758: more early, a bit less later
+//              (e.g. weekly drop slows from ~1.3 kg to ~0.7 kg).
+//   super    → same formula, K·N = 3: most of the loss (≈66% in the first third) comes early.
 
 enum PlanOption: String {
     case balanced, fast, `super`
 
-    /// K·N değeri. 0 → düz çizgi, büyüdükçe düşüş öne kayar.
+    /// The K·N value. 0 → straight line; larger values front-load the loss.
     var shape: Double {
         switch self {
         case .balanced: return 0
@@ -35,7 +35,7 @@ struct WeightPlan {
 
     var totalDays: Int { max(1, Self.days(from: startDate, to: endDate)) }
 
-    /// Bugünün plan günü (başlangıç = 0). Plan dışına taşmaz.
+    /// Today's plan day (start = 0), clamped to the plan range.
     var today: Int { min(max(day(for: Date()), 0), totalDays) }
 
     func day(for date: Date) -> Int {
@@ -46,7 +46,7 @@ struct WeightPlan {
         Self.calendar.date(byAdding: .day, value: t, to: startDate) ?? startDate
     }
 
-    /// t. günün hedef kilosu.
+    /// Target weight on day t.
     func weight(atDay t: Double) -> Double {
         let n = Double(totalDays)
         let t = min(max(t, 0), n)
@@ -60,7 +60,7 @@ struct WeightPlan {
         return l + a * exp(-k * t)
     }
 
-    /// t. günde bir önceki güne göre düşüş (kg).
+    /// Drop (kg) on day t compared with the previous day.
     func drop(atDay t: Int) -> Double {
         t <= 0 ? 0 : weight(atDay: Double(t - 1)) - weight(atDay: Double(t))
     }
@@ -69,7 +69,7 @@ struct WeightPlan {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: a), to: calendar.startOfDay(for: b)).day ?? 0
     }
 
-    /// Ayarlarda (AppStorage) kayıtlı plan. Kayıt yoksa makul varsayılanlar kullanılır.
+    /// The plan saved in settings (AppStorage); falls back to sensible defaults.
     static var current: WeightPlan {
         let defaults = UserDefaults.standard
         let iso = ISO8601DateFormatter()
@@ -90,24 +90,24 @@ struct WeightPlan {
     }
 }
 
-// MARK: - Veri Yapısı
+// MARK: - Data Structure
 
 struct PlanRow: Identifiable {
-    let id: Int          // plan günü
+    let id: Int          // plan day
     let date: Date
     let weight: Double
     let drop: Double
     let isToday: Bool
 }
 
-// MARK: - Kısayollar
+// MARK: - Shortcuts
 
-/// Başlangıçtan bugüne geçen gün sayısı.
+/// Days passed from the start to today.
 func calculateDaysPassed() -> Int {
     WeightPlan.current.today
 }
 
-/// a. günün hedef kilosu (kayıtlı plana göre).
+/// Target weight on day a (based on the saved plan).
 func calculateExpression(a: Double) -> Double {
     WeightPlan.current.weight(atDay: a)
 }

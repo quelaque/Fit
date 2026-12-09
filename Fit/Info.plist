@@ -11,8 +11,8 @@
 		<string>Intent</string>
 	</array>
     <key>NSHealthShareUsageDescription</key>
-    <string>Read heart rate monitor data.</string>
+    <string>Read your body weight from Apple Health to track your progress.</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>Share workout data with other apps.</string>
+    <string>Fit does not write data to Apple Health.</string>
 </dict>
 </plist>
