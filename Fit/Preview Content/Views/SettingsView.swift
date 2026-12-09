@@ -82,7 +82,7 @@ struct SettingsView: View {
                         if tempEndDate < minimumTargetDate {
                             Text("Target date must be at least 4 days after the start date.")
                                 .font(.caption)
-                                .foregroundColor(.orange)
+                                .foregroundColor(.secondary)
                         }
                     }
                 }

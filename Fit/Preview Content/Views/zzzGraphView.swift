@@ -62,7 +62,7 @@ struct ChartView: View {
             HStack(spacing: 0) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     Chart {
-                        // Series 1: blue line (actual weight)
+                        // Series 1: solid line (actual weight)
                         ForEach(filteredData) { sample in
                             LineMark(
                                 x: .value("Date", sample.date),
@@ -80,7 +80,7 @@ struct ChartView: View {
                             .symbolSize(60 / zoomScale) // Shrinks points as zoom increases
                         }
                         
-                        // Series 2: orange dashed line (plan, runs to the end)
+                        // Series 2: dashed gray line (plan, runs to the end)
                         ForEach(0..<increasingPointSet.count, id: \.self) { index in
                             let point = increasingPointSet[index]
                             LineMark(
@@ -93,12 +93,12 @@ struct ChartView: View {
                         }
                         
                         RuleMark(y: .value("Goal", endWeight))
-                            .foregroundStyle(Color.red.opacity(0.5))
+                            .foregroundStyle(Color.gray.opacity(0.6))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
                     }
                     .chartForegroundStyleScale([
-                        "Actual": Color.blue,
-                        "Plan": Color.orange
+                        "Actual": Color.primary,
+                        "Plan": Color.gray
                     ])
                     .chartXAxis {
                         AxisMarks(values: .stride(by: .day, count: zoomScale > 2 ? 1 : 7)) { value in
