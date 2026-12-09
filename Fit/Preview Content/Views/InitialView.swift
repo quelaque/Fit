@@ -98,6 +98,7 @@ struct InitialSetupView: View {
                 
             }
             .padding(.horizontal)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // BACK BUTTON (Visible from step 2 onwards)
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -119,10 +120,6 @@ struct InitialSetupView: View {
     var optionSelectionSection: some View {
         ScrollView {
             VStack(alignment: .center, spacing: 25) {
-                Text("Plan Selection")
-                    .font(.title3).bold()
-                    .padding(.bottom, 5)
-                
                 Text("Please select your preferred plan:")
                     .font(.subheadline)
                     .foregroundColor(.gray)
