@@ -171,6 +171,7 @@ struct GraphView: View {
                     }
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle("Progress")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { onViewAppear() }
