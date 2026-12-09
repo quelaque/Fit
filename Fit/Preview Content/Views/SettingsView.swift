@@ -34,9 +34,13 @@ struct SettingsView: View {
     }
     
     // Validation check for the Save button
+    var isTargetWeightInvalid: Bool {
+        tempEndWeight >= tempStartWeight
+    }
+
     var isSaveButtonDisabled: Bool {
-        // Prevent saving if no plan option is selected
-        selectedOptionUI.isEmpty
+        // Prevent saving without a plan option or with a target weight that isn't below the start weight
+        selectedOptionUI.isEmpty || isTargetWeightInvalid
     }
     
     // MARK: - Main Body
@@ -46,27 +50,25 @@ struct SettingsView: View {
                 // --- Section 1: Weight Goals ---
                 Section(header: Text("Weight Goals")) {
                     // Starting Weight
-                    HStack {
-                        Text("Starting Weight")
-                        Spacer()
-                        Picker("", selection: $tempStartWeight) {
-                            ForEach(weightOptions, id: \.self) { weight in
-                                Text("\(weight, specifier: "%.1f") kg").tag(weight)
-                            }
+                    Picker("Starting Weight", selection: $tempStartWeight) {
+                        ForEach(weightOptions, id: \.self) { weight in
+                            Text("\(weight, specifier: "%.1f") kg").tag(weight)
                         }
-                        .pickerStyle(.menu)
                     }
+                    .pickerStyle(.menu)
                     
                     // Target Weight
-                    HStack {
-                        Text("Target Weight")
-                        Spacer()
-                        Picker("", selection: $tempEndWeight) {
-                            ForEach(weightOptions, id: \.self) { weight in
-                                Text("\(weight, specifier: "%.1f") kg").tag(weight)
-                            }
+                    Picker("Target Weight", selection: $tempEndWeight) {
+                        ForEach(weightOptions, id: \.self) { weight in
+                            Text("\(weight, specifier: "%.1f") kg").tag(weight)
                         }
-                        .pickerStyle(.menu)
+                    }
+                    .pickerStyle(.menu)
+
+                    if isTargetWeightInvalid {
+                        Text("Target weight must be lower than your starting weight.")
+                            .font(.footnote)
+                            .foregroundColor(.red)
                     }
                 }
                 
@@ -74,28 +76,28 @@ struct SettingsView: View {
                 Section(header: Text("Timeline")) {
                     // Start Date
                     DatePicker("Start Date", selection: $tempStartDate, displayedComponents: .date)
+                        .onChange(of: tempStartDate) { _, _ in
+                            if tempEndDate < minimumTargetDate { tempEndDate = minimumTargetDate }
+                        }
                     
                     // Target Date (Constrained by Start Date + 4 days)
                     VStack(alignment: .leading) {
                         DatePicker("Target Date", selection: $tempEndDate, in: minimumTargetDate..., displayedComponents: .date)
-                        
-                        if tempEndDate < minimumTargetDate {
-                            Text("Target date must be at least 4 days after the start date.")
-                                .font(.caption)
-                                .foregroundColor(.orange)
-                        }
+
+                        Text("Target date must be at least 4 days after the start date.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
                 }
                 
                 // --- Section 3: Plan Selection ---
                 Section(header: Text("Plan Selection")) {
-                    VStack(spacing: 15) {
-                        // Reusing the option selection pattern
-                        optionButton(label: "Balanced Plan", detail: "Steady, even loss every day (straight line).", value: "balanced");
-                        optionButton(label: "Fast Start", detail: "More weight early on, a little less later.", value: "fast");
+                    VStack(spacing: 12) {
+                        optionButton(label: "Balanced Plan", detail: "Steady, even loss every day (straight line).", value: "balanced")
+                        optionButton(label: "Fast Start", detail: "More weight early on, a little less later.", value: "fast")
                         optionButton(label: "Super Fast (Not Recommended)", detail: "Most of the loss comes in the first weeks.", value: "super")
                     }
-                    .listRowInsets(EdgeInsets()) // Ensure full-width buttons
+                    .padding(.vertical, 6)
                 }
             }
             .navigationTitle("Edit Goals")
@@ -129,8 +131,10 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(selectedOptionUI == value ? Color.accentColor : Color.gray.opacity(0.15))
-            .cornerRadius(10)
+            .cornerRadius(12)
         }
+        // Without a plain style, every button in a single Form row fires on any tap
+        .buttonStyle(.plain)
     }
     
     // MARK: - Helper Methods

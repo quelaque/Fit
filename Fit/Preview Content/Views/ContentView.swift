@@ -72,20 +72,20 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .padding(22)
         .background(
-            LinearGradient(colors: [.accentColor, .accentColor.opacity(0.6)],
+            LinearGradient(colors: [Color(white: 0.30), Color(white: 0.14)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         )
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: .accentColor.opacity(0.3), radius: 12, y: 6)
+        .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
     }
 
     // MARK: Summary cards
 
     private var statsRow: some View {
         HStack(spacing: 12) {
-            statCard(title: "Start", value: plan.startWeight, color: .gray)
-            statCard(title: "Left", value: remaining, color: .orange)
-            statCard(title: "Goal", value: plan.endWeight, color: .green)
+            statCard(title: "Start", value: plan.startWeight, color: .secondary)
+            statCard(title: "Left", value: remaining, color: .primary)
+            statCard(title: "Goal", value: plan.endWeight, color: .primary)
         }
     }
 
@@ -120,7 +120,7 @@ struct ContentView: View {
                         .fontWeight(.semibold)
                     Text("↓ " + row.drop.formatted(.number.precision(.fractionLength(2))))
                         .font(.caption)
-                        .foregroundColor(.green)
+                        .foregroundColor(.secondary)
                         .frame(width: 62, alignment: .trailing)
                         .opacity(row.id == 0 ? 0 : 1)
                 }
