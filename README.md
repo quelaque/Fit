@@ -3,6 +3,12 @@
 An iOS app that turns a target weight and date into a daily plan, then tracks your real progress using Apple Health data.
 
 
+## Screenshots
+
+| Home | Progress | Settings |
+|---|---|---|
+| <img src="docs/screenshots/home.webp" width="250"> | <img src="docs/screenshots/progress.webp" width="250"> | <img src="docs/screenshots/settings.webp" width="250"> |
+
 ## Features
 - Guided 5-step setup: plan, start/target weight, timeline
 - Three plan shapes: Balanced (straight line), Fast Start (more early, a bit less later), Super Fast (most of the loss up front) — targets computed from your start/target weight and dates
