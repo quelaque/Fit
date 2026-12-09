@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct FitApp: App {
-    // AppStorage değişkenleri
+    // AppStorage variables
     @AppStorage("startDateString") var storedStartDateString: String = ""
     @AppStorage("endDateString") var storedEndDateString: String = ""
     @AppStorage("startWeight") var storedStartWeight: Double = 100.0
@@ -19,7 +19,7 @@ struct FitApp: App {
         }
     }
     
-    // Eksik veri kontrolü
+    // Checks for missing setup data
     var isDataIncomplete: Bool {
         storedStartDateString.isEmpty ||
         storedEndDateString.isEmpty ||

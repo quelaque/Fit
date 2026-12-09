@@ -13,7 +13,7 @@ class HealthKitManager: ObservableObject {
     @Published var weightHistory: [WeightSample] = []
     @Published var isAuthorized = false
     
-    // MARK: - Yetki İsteme
+    // MARK: - Authorization
     func requestAuthorization(completion: @escaping (Bool) -> Void) {
         guard HKHealthStore.isHealthDataAvailable(),
               let bodyMassType = HKObjectType.quantityType(forIdentifier: .bodyMass) else {
@@ -34,7 +34,7 @@ class HealthKitManager: ObservableObject {
         }
     }
     
-    // MARK: - Kilo Verilerini Çekme
+    // MARK: - Fetching Weight Data
     func fetchWeightData(startDate: Date, endDate: Date) {
         guard let bodyMassType = HKObjectType.quantityType(forIdentifier: .bodyMass) else { return }
         
@@ -47,7 +47,7 @@ class HealthKitManager: ObservableObject {
             sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: true)]
         ) { _, samples, error in
             guard let samples = samples as? [HKQuantitySample], error == nil else {
-                print("HealthKit Query Error: \(error?.localizedDescription ?? "Bilinmeyen hata")")
+                print("HealthKit Query Error: \(error?.localizedDescription ?? "Unknown error")")
                 return
             }
             

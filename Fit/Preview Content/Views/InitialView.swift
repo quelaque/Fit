@@ -15,7 +15,6 @@ struct InitialSetupView: View {
     @State private var tempEndDate: Date = Date()
     @State private var selectedOptionUI: String = ""
     
-    // Yükleme durumu kaldırıldı: @State private var showLoadingScreen: Bool = false
     
     let isInitialSetup: Bool
     @Environment(\.dismiss) var dismiss
@@ -41,22 +40,21 @@ struct InitialSetupView: View {
         }
     }
     
-    // Engelleme kontrolü
+    // Next-button validation
     var isNextButtonDisabled: Bool {
-        // 2. adımda hedef kilo başlangıçtan düşük olmalı; 5. adımda bir plan seçilmeli
+        // Step 2: target weight must be below the start weight; step 5: a plan must be selected
         (currentStep == 2 && storedEndWeight >= storedStartWeight) ||
         (currentStep == 5 && selectedOptionUI.isEmpty)
     }
     
     // MARK: - Date Constraint Helper
-    // Başlangıç tarihinden en az 4 gün sonrası
+    // At least 4 days after the start date
     var minimumTargetDate: Date {
         Calendar.current.date(byAdding: .day, value: 4, to: tempStartDate) ?? tempStartDate
     }
     
     var body: some View {
         NavigationView {
-            // ZStack ve showLoadingScreen kontrolü kaldırıldı
             VStack {
                 // Step Indicator
                 VStack(spacing: 6) {
@@ -207,7 +205,7 @@ struct InitialSetupView: View {
         }
     }
     
-    // Kısıtlı Tarih Seçici (Step 4: Target Date) — başlangıçtan en az 4 gün sonrası
+    // Constrained Date Picker (Step 4: Target Date): at least 4 days after the start date
     func targetDatePicker(selection: Binding<Date>) -> some View {
         Section {
             VStack(alignment: .center, spacing: 15) {
@@ -235,9 +233,9 @@ struct InitialSetupView: View {
     // MARK: - Navigation Button
     var nextButton: some View {
         Button(action: {
-            // Adım 3'ten 4'e veya 4'ten 5'e geçerken kısıtlamayı kontrol et
+            // Check the constraint when moving from step 3 to 4 or 4 to 5
             if currentStep >= 3 && currentStep < 5 {
-                // Hedef tarihi (tempEndDate) minimum hedeften (minimumTargetDate) önceyse, onu minimum hedefe ayarla.
+                // If the target date is before the minimum, clamp it to the minimum.
                 if tempEndDate < minimumTargetDate {
                     tempEndDate = minimumTargetDate
                 }
@@ -246,7 +244,7 @@ struct InitialSetupView: View {
             if currentStep < 5 {
                 currentStep += 1
             } else if currentStep == 5 {
-                saveSettingsAndDismiss() // Doğrudan kaydet ve kapat
+                saveSettingsAndDismiss() // Save and dismiss
             }
         }) {
             Text(currentStep < 5 ? "Next" : "Save and Finish")
@@ -271,7 +269,7 @@ struct InitialSetupView: View {
         storedEndDateString = formatter.string(from: tempEndDate)
         storedOption = selectedOptionUI
         
-        // 2. Yükleme ekranı mantığı kaldırıldı. Doğrudan kapatılıyor.
+        // 2. Dismiss
         dismiss()
     }
     
