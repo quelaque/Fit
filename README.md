@@ -2,11 +2,11 @@
 
 An iOS app that turns a target weight and date into a daily plan, then tracks your real progress using Apple Health data.
 
-**[Preview the app flow →](docs/index.html)** (illustrative mockup; enable GitHub Pages on `/docs` to view it online)
 
 ## Features
 - Guided 5-step setup: plan, start/target weight, timeline
-- Daily target weight and day counter derived from your plan
+- Daily target weight on a decelerating curve (weekly drop slows from ~1.3 kg to ~0.7 kg), computed from your start/target weight and dates
+- Dashboard with today's target, plan progress and a per-day schedule
 - Progress chart comparing plan vs. actual weight
 - Weight data read from Apple Health (HealthKit)
 - Editable goals in Settings

@@ -26,22 +26,10 @@ struct ChartView: View {
     private let minimumChartPointWidth: CGFloat = 45
     private let fixedYAxisWidth: CGFloat = 60
 
-    // 1. Turuncu noktaları gün bazlı sonuna kadar hesaplar
+    // 1. Hedef eğrisi: planın başından sonuna kadar her gün
     private var increasingPointSet: [(date: Date, value: Double)] {
-        guard let firstDate = filteredData.first?.date,
-              let lastDate = filteredData.last?.date else { return [] }
-        
-        var points: [(date: Date, value: Double)] = []
-        let calendar = Calendar.current
-        let components = calendar.dateComponents([.day], from: firstDate, to: lastDate)
-        let totalDays = components.day ?? 0
-        
-        for i in 0...totalDays {
-            if let targetDate = calendar.date(byAdding: .day, value: i, to: firstDate) {
-                points.append((targetDate, calculateExpression(a: Double(i + 1))))
-            }
-        }
-        return points
+        let plan = WeightPlan.current
+        return (0...plan.totalDays).map { (plan.date(forDay: $0), plan.weight(atDay: Double($0))) }
     }
 
     // 2. Genişliği zoomScale ile çarparak dinamik hale getirir
