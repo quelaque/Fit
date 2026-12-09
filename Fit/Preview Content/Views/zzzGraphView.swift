@@ -23,7 +23,7 @@ struct ChartView: View {
     @State private var zoomScale: CGFloat = 1.0
     @State private var lastZoomScale: CGFloat = 1.0
     
-    private let minimumChartPointWidth: CGFloat = 45
+    private let minimumChartPointWidth: CGFloat = 14
     private let fixedYAxisWidth: CGFloat = 60
 
     // 1. Hedef eğrisi: planın başından sonuna kadar her gün
@@ -34,31 +34,27 @@ struct ChartView: View {
 
     // 2. Genişliği zoomScale ile çarparak dinamik hale getirir
     private var dynamicChartWidth: CGFloat {
-        guard let firstDate = filteredData.first?.date,
-              let lastDate = filteredData.last?.date else { return UIScreen.main.bounds.width }
-        
-        let components = Calendar.current.dateComponents([.day], from: firstDate, to: lastDate)
-        let dayCount = CGFloat((components.day ?? 0) + 1)
+        let dayCount = CGFloat(WeightPlan.current.totalDays + 1)
         
         let baseWidth = max(UIScreen.main.bounds.width - 32, dayCount * minimumChartPointWidth)
         return baseWidth * zoomScale
     }
 
     private var yAxisMin: Double {
-        let weightMin = filteredData.map({ $0.weight }).min() ?? 0
+        let weightMin = filteredData.map({ $0.weight }).min() ?? endWeight
         let pointsMin = increasingPointSet.map({ $0.value }).min() ?? weightMin
         return max(0, min(weightMin, pointsMin, endWeight) - 2).rounded(.down)
     }
     
     private var yAxisMax: Double {
-        let weightMax = filteredData.map({ $0.weight }).max() ?? 100
+        let weightMax = filteredData.map({ $0.weight }).max() ?? startWeight
         let pointsMax = increasingPointSet.map({ $0.value }).max() ?? weightMax
         return (max(weightMax, pointsMax) + 2).rounded(.up)
     }
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("Yakınlaştırmak için iki parmağınızı kullanın")
+            Text("Pinch to zoom")
                 .font(.caption)
                 .foregroundColor(.gray)
                 .padding(.leading)
@@ -69,18 +65,18 @@ struct ChartView: View {
                         // 1. SET: Mavi Çizgi
                         ForEach(filteredData) { sample in
                             LineMark(
-                                x: .value("Tarih", sample.date),
-                                y: .value("Kilo", sample.weight)
+                                x: .value("Date", sample.date),
+                                y: .value("Weight", sample.weight)
                             )
-                            .foregroundStyle(by: .value("Seri", "Kilo"))
+                            .foregroundStyle(by: .value("Series", "Actual"))
                             .interpolationMethod(.monotone)
                             .lineStyle(StrokeStyle(lineWidth: 3))
                             
                             PointMark(
-                                x: .value("Tarih", sample.date),
-                                y: .value("Kilo", sample.weight)
+                                x: .value("Date", sample.date),
+                                y: .value("Weight", sample.weight)
                             )
-                            .foregroundStyle(by: .value("Seri", "Kilo"))
+                            .foregroundStyle(by: .value("Series", "Actual"))
                             .symbolSize(60 / zoomScale) // Zoom artınca noktaları küçültür
                         }
                         
@@ -88,21 +84,21 @@ struct ChartView: View {
                         ForEach(0..<increasingPointSet.count, id: \.self) { index in
                             let point = increasingPointSet[index]
                             LineMark(
-                                x: .value("Tarih", point.date),
-                                y: .value("Kilo", point.value)
+                                x: .value("Date", point.date),
+                                y: .value("Weight", point.value)
                             )
-                            .foregroundStyle(by: .value("Seri", "Artan Noktalar"))
+                            .foregroundStyle(by: .value("Series", "Plan"))
                             .interpolationMethod(.monotone)
                             .lineStyle(StrokeStyle(lineWidth: 2, dash: [5]))
                         }
                         
-                        RuleMark(y: .value("Hedef", endWeight))
+                        RuleMark(y: .value("Goal", endWeight))
                             .foregroundStyle(Color.red.opacity(0.5))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [5]))
                     }
                     .chartForegroundStyleScale([
-                        "Kilo": Color.blue,
-                        "Artan Noktalar": Color.orange
+                        "Actual": Color.blue,
+                        "Plan": Color.orange
                     ])
                     .chartXAxis {
                         AxisMarks(values: .stride(by: .day, count: zoomScale > 2 ? 1 : 7)) { value in
@@ -155,13 +151,18 @@ struct GraphView: View {
     }
     
     var body: some View {
-        NavigationView {
+        Group {
             VStack {
                 if isLoading {
-                    ProgressView("Veriler yükleniyor...")
-                } else if manager.weightHistory.isEmpty {
-                    Text("Veri Bulunamadı")
+                    ProgressView("Loading data...")
                 } else {
+                    if manager.weightHistory.isEmpty {
+                        Text("No weight data found in Apple Health yet. Showing your plan only.")
+                            .font(.footnote)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                    }
                     if #available(iOS 16.0, *) {
                         ChartView(filteredData: filteredData,
                                   startWeight: storedStartWeight,
@@ -170,7 +171,8 @@ struct GraphView: View {
                     }
                 }
             }
-            .navigationTitle("İlerleme")
+            .navigationTitle("Progress")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { onViewAppear() }
         }
     }

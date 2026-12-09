@@ -41,7 +41,7 @@ struct SettingsView: View {
     
     // MARK: - Main Body
     var body: some View {
-        NavigationView {
+        Group {
             Form {
                 // --- Section 1: Weight Goals ---
                 Section(header: Text("Weight Goals")) {

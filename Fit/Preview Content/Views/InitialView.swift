@@ -43,8 +43,9 @@ struct InitialSetupView: View {
     
     // Engelleme kontrolü
     var isNextButtonDisabled: Bool {
-        // Sadece 5. adımdayken ve bir seçenek (selectedOptionUI) boşsa butonu engelle
-        currentStep == 5 && selectedOptionUI.isEmpty
+        // 2. adımda hedef kilo başlangıçtan düşük olmalı; 5. adımda bir plan seçilmeli
+        (currentStep == 2 && storedEndWeight >= storedStartWeight) ||
+        (currentStep == 5 && selectedOptionUI.isEmpty)
     }
     
     // MARK: - Date Constraint Helper
@@ -58,9 +59,13 @@ struct InitialSetupView: View {
             // ZStack ve showLoadingScreen kontrolü kaldırıldı
             VStack {
                 // Step Indicator
-                Text("Step \(currentStep) / 5")
-                    .font(.caption)
-                    .foregroundColor(.gray)
+                VStack(spacing: 6) {
+                    Text("Step \(currentStep) / 5")
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                    ProgressView(value: Double(currentStep), total: 5)
+                }
+                .padding(.top, 8)
                 
                 // --- CONDITIONAL CONTENT ---
                 if currentStep <= 4 {
@@ -70,6 +75,11 @@ struct InitialSetupView: View {
                             weightPicker(selection: $storedStartWeight)
                         } else if currentStep == 2 {
                             weightPicker(selection: $storedEndWeight)
+                            if storedEndWeight >= storedStartWeight {
+                                Text("Target weight must be lower than your starting weight (\(storedStartWeight, specifier: "%.1f") kg).")
+                                    .font(.footnote)
+                                    .foregroundColor(.red)
+                            }
                         } else if currentStep == 3 {
                             // Step 3: Start Date (No constraint needed here)
                             datePicker(title: "Start Date", selection: $tempStartDate)
@@ -121,7 +131,7 @@ struct InitialSetupView: View {
 
                 VStack(spacing: 15) {
                     optionButton(label: "Balanced Plan", detail: "Moderate deficit, ideal for long-term health.", value: "balanced");
-                    optionButton(label: "Fast Start", detail: "Moderate deficit, ideal for long-term health.", value: "fast");
+                    optionButton(label: "Fast Start", detail: "Larger deficit for quicker early results.", value: "fast");
                     optionButton(label: "Super Fast (Not Recommended)", detail: "Maximum calorie deficit.", value: "super")
                 }
             }
@@ -147,7 +157,7 @@ struct InitialSetupView: View {
             .background(selectedOptionUI == value ? Color.accentColor : Color.gray.opacity(0.15))
             .cornerRadius(12)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 12)
                     .stroke(selectedOptionUI == value ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: 2)
             )
         }
@@ -182,12 +192,12 @@ struct InitialSetupView: View {
             VStack(alignment: .center, spacing: 15) {
                 Text("Selected Date:")
                     .foregroundColor(.gray)
-                
+
                 Text(selection.wrappedValue, style: .date)
                     .font(.title2)
                     .bold()
                     .foregroundColor(.primary)
-                
+
                 DatePicker(title, selection: selection, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
@@ -197,46 +207,31 @@ struct InitialSetupView: View {
         }
     }
     
-    // Kısıtlı Tarih Seçici (Step 4: Target Date)
-
+    // Kısıtlı Tarih Seçici (Step 4: Target Date) — başlangıçtan en az 4 gün sonrası
     func targetDatePicker(selection: Binding<Date>) -> some View {
-        
         Section {
-            
             VStack(alignment: .center, spacing: 15) {
-                
                 Text("Selected Date:")
-                
                     .foregroundColor(.gray)
-                
-                
-                
+
                 Text(selection.wrappedValue, style: .date)
-                
                     .font(.title2)
-                
                     .bold()
-                
                     .foregroundColor(.primary)
-                
-                
-                
-                // BAŞLANGIÇ TARİHİ + 4 GÜN KISITLAMASI: minimumTargetDate...
+
                 DatePicker("Target Date", selection: selection, in: minimumTargetDate..., displayedComponents: .date)
-                
                     .datePickerStyle(.graphical)
-                
                     .labelsHidden()
-                
                     .frame(maxWidth: 300)
-                
+
+                Text("Target date must be at least 4 days after the start date.")
+                    .font(.caption)
+                    .foregroundColor(.gray)
             }
-            
             .frame(maxWidth: .infinity, alignment: .center)
-            
         }
     }
-    
+
     // MARK: - Navigation Button
     var nextButton: some View {
         Button(action: {
