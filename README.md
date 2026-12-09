@@ -5,7 +5,7 @@ An iOS app that turns a target weight and date into a daily plan, then tracks yo
 
 ## Features
 - Guided 5-step setup: plan, start/target weight, timeline
-- Daily target weight on a decelerating curve (weekly drop slows from ~1.3 kg to ~0.7 kg), computed from your start/target weight and dates
+- Three plan shapes: Balanced (straight line), Fast Start (more early, a bit less later), Super Fast (most of the loss up front) — targets computed from your start/target weight and dates
 - Dashboard with today's target, plan progress and a per-day schedule
 - Progress chart comparing plan vs. actual weight
 - Weight data read from Apple Health (HealthKit)

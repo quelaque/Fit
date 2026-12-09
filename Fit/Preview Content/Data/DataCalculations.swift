@@ -3,20 +3,33 @@ import SwiftUI
 
 // MARK: - Hedef Eğrisi
 //
-// Hedef kilo zamanla yavaşlayan üstel bir eğriyi izler:
-//     g(t) = L + A · e^(−K·t)
-// t = başlangıçtan geçen gün. Eğri başlangıç kilosundan (t = 0) hedef kiloya (t = N) iner.
-// Düşüş başta hızlı, sonra yavaş olur (haftalık yaklaşık 1,3 kg → 0,7 kg).
-// Eğrinin şekli sabittir: K·N = 0.758. Böylece her süre/kilo için aynı "yavaşlayan" profil çıkar.
+// Plan seçimine göre üç eğri şekli vardır. Hepsi başlangıç kilosundan (t = 0)
+// hedef kiloya (t = N) iner; fark, kilonun ne kadarının erken verildiğidir:
+//
+//   balanced → düz çizgi: her gün aynı düşüş.
+//   fast     → g(t) = L + A·e^(−K·t), K·N = 0.758: önce fazla, sonra biraz daha az
+//              (haftalık yaklaşık 1,3 kg → 0,7 kg).
+//   super    → aynı formül, K·N = 3: kilonun çoğu (≈%66'ü ilk üçte birde) ilk zamanlarda verilir.
+
+enum PlanOption: String {
+    case balanced, fast, `super`
+
+    /// K·N değeri. 0 → düz çizgi, büyüdükçe düşüş öne kayar.
+    var shape: Double {
+        switch self {
+        case .balanced: return 0
+        case .fast: return 0.758
+        case .super: return 3.0
+        }
+    }
+}
 
 struct WeightPlan {
     let startDate: Date
     let endDate: Date
     let startWeight: Double
     let endWeight: Double
-
-    /// Eğrinin şekli (K·N). Referans eğriden gelir: 0.012425 × 61 gün.
-    static let shape = 0.758
+    var option: PlanOption = .balanced
 
     private static let calendar = Calendar.current
 
@@ -36,10 +49,15 @@ struct WeightPlan {
     /// t. günün hedef kilosu.
     func weight(atDay t: Double) -> Double {
         let n = Double(totalDays)
-        let k = Self.shape / n
-        let a = (startWeight - endWeight) / (1 - exp(-Self.shape))
+        let t = min(max(t, 0), n)
+        let s = option.shape
+        if s < 1e-9 {
+            return startWeight + (endWeight - startWeight) * (t / n)
+        }
+        let k = s / n
+        let a = (startWeight - endWeight) / (1 - exp(-s))
         let l = startWeight - a
-        return l + a * exp(-k * min(max(t, 0), n))
+        return l + a * exp(-k * t)
     }
 
     /// t. günde bir önceki güne göre düşüş (kg).
@@ -67,7 +85,8 @@ struct WeightPlan {
         return WeightPlan(startDate: calendar.startOfDay(for: start),
                           endDate: calendar.startOfDay(for: end),
                           startWeight: startWeight,
-                          endWeight: endWeight)
+                          endWeight: endWeight,
+                          option: PlanOption(rawValue: defaults.string(forKey: "selectedOption") ?? "") ?? .balanced)
     }
 }
 

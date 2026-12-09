@@ -91,9 +91,9 @@ struct SettingsView: View {
                 Section(header: Text("Plan Selection")) {
                     VStack(spacing: 15) {
                         // Reusing the option selection pattern
-                        optionButton(label: "Balanced Plan", detail: "Moderate deficit, ideal for long-term health.", value: "balanced");
-                        optionButton(label: "Fast Start", detail: "Moderate deficit, ideal for long-term health.", value: "fast");
-                        optionButton(label: "Super Fast (Not Recommended)", detail: "Maximum calorie deficit.", value: "super")
+                        optionButton(label: "Balanced Plan", detail: "Steady, even loss every day (straight line).", value: "balanced");
+                        optionButton(label: "Fast Start", detail: "More weight early on, a little less later.", value: "fast");
+                        optionButton(label: "Super Fast (Not Recommended)", detail: "Most of the loss comes in the first weeks.", value: "super")
                     }
                     .listRowInsets(EdgeInsets()) // Ensure full-width buttons
                 }

@@ -130,9 +130,9 @@ struct InitialSetupView: View {
                     .foregroundColor(.gray)
 
                 VStack(spacing: 15) {
-                    optionButton(label: "Balanced Plan", detail: "Moderate deficit, ideal for long-term health.", value: "balanced");
-                    optionButton(label: "Fast Start", detail: "Larger deficit for quicker early results.", value: "fast");
-                    optionButton(label: "Super Fast (Not Recommended)", detail: "Maximum calorie deficit.", value: "super")
+                    optionButton(label: "Balanced Plan", detail: "Steady, even loss every day (straight line).", value: "balanced");
+                    optionButton(label: "Fast Start", detail: "More weight early on, a little less later.", value: "fast");
+                    optionButton(label: "Super Fast (Not Recommended)", detail: "Most of the loss comes in the first weeks.", value: "super")
                 }
             }
             .padding()
