@@ -5,7 +5,7 @@ struct FitApp: App {
     // AppStorage değişkenleri
     @AppStorage("startDateString") var storedStartDateString: String = ""
     @AppStorage("endDateString") var storedEndDateString: String = ""
-    @AppStorage("startWeight") var storedStartWeight: Double = 30.0
+    @AppStorage("startWeight") var storedStartWeight: Double = 100.0
     @AppStorage("endWeight") var storedEndWeight: Double = 75.0
     @AppStorage("selectedOption") var storedOption: String = ""
     
